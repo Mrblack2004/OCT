@@ -179,49 +179,29 @@ const Dashboard = () => {
     return () => clearInterval(interval);
   }, [progress.start_date]);
 
-            {progress.start_date && isAfter(new Date(), new Date(progress.start_date)) ? (
-              <div className="bg-white rounded-2xl shadow-lg p-8 border-2 border-dashed border-purple-400">
-                <div className="text-center mb-6">
-                  <Award className="w-16 h-16 text-purple-600 mx-auto mb-4" />
-                  <h2 className="text-2xl font-bold text-gray-900">Your Internship Certificate</h2>
-                  <p className="text-gray-600 mt-2">Your certificate is ready for download.</p>
-                </div>
-                <div className="flex justify-center">
-                  <div className="space-y-4">
-                    <button
-                      onClick={downloadPDF}
-                      className="flex items-center px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-500 text-white rounded-xl hover:from-purple-700 hover:to-pink-600 transition-all duration-200 shadow-lg"
-                    >
-                      <Download className="w-5 h-5 mr-2" />
-                      Download Certificate
-                    </button>S
-                    <div id="certificate">
-                      <Certificate
-                        intern={{
-                          name: user?.name || '',
-                          domain: 'Web Development', // Default domain, should be fetched from database
-                          gender: 'male', // Default gender, should be fetched from database
-                          certNumber: `KKR-${user?.id || '001'}` // Default cert number, should be fetched from database
-                        }}
-                        commonDates={{
-                          currentDate: format(new Date(), 'yyyy-MM-dd'),
-                          startDate: progress.start_date || format(new Date(), 'yyyy-MM-dd'),
-                          endDate: progress.end_date || format(new Date(), 'yyyy-MM-dd')
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <div className="bg-white rounded-2xl shadow-lg p-8 border border-gray-100">
-                <div className="text-center">
-                  <Award className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-                  <h2 className="text-2xl font-bold text-gray-900">Certificate Not Available</h2>
-                  <p className="text-gray-600 mt-2">Please ensure all tasks are completed and internship duration has ended.</p>
-                </div>
-              </div>
-            )}
+  const downloadPDF = async () => {
+    const certificateElement = document.getElementById('certificate');
+    if (!certificateElement) return;
+
+    try {
+      const canvas = await html2canvas(certificateElement, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+      });
+
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('portrait', 'mm', 'a4');
+
+      const imgWidth = 210;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+
+      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
+      pdf.save('internship-certificate.pdf');
+    } catch (error) {
+      console.error('Error generating PDF:', error);
+    }
+  };
 
   // Outside click handler for notifications dropdown
   useEffect(() => {
@@ -265,30 +245,6 @@ const Dashboard = () => {
   ];
 
   const menuItems = user?.role === 'Admin' ? adminMenuItems : internMenuItems;
-
-  const downloadPDF = async () => {
-    const certificateElement = document.getElementById('certificate');
-    if (!certificateElement) return;
-
-    try {
-      const canvas = await html2canvas(certificateElement, {
-        scale: 2,
-        useCORS: true,
-        allowTaint: true,
-      });
-
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF('portrait', 'mm', 'a4');
-
-      const imgWidth = 210;
-      const imgHeight = (canvas.height * imgWidth) / canvas.width;
-
-      pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
-      pdf.save('internship-certificate.pdf');
-    } catch (error) {
-      console.error('Error generating PDF:', error);
-    }
-  };
 
   const handleLogout = async () => {
     try {
@@ -1870,6 +1826,19 @@ const Dashboard = () => {
             </div>
           </div>
         ) : null;
+
+      case 'chat':
+        return (
+          <div className="space-y-6">
+            <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
+              <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
+                <Send className="w-6 h-6 mr-2 text-purple-600" />
+                Chat
+              </h3>
+              <Chat userRole={user?.role as 'Intern' | 'Admin'} />
+            </div>
+          </div>
+        );
 
       case 'notifications':
         return user?.role === 'Admin' ? (
