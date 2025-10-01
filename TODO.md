@@ -1,0 +1,3 @@
+- [ ] Modify certificate download condition in src/pages/Dashboard.tsx to allow download from joining date
+- [ ] Update related messages if needed
+- [ ] Test the certificate page to ensure download is available from joining date
