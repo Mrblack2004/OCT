@@ -1,0 +1,2 @@
+-- Add team column to users table
+ALTER TABLE users ADD COLUMN team ENUM('ROS', 'CAD', 'PCB', 'WEB DEVELOPMENT', 'GRAPHIC DESIGNING') NOT NULL DEFAULT 'ROS';

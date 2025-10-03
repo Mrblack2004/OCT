@@ -6,7 +6,7 @@ import { useAuth } from '../context/AuthContext';
 
 
 const Home: React.FC = () => {
-  const { isAuthenticated, profileComplete, user } = useAuth();
+  const { isAuthenticated, profileComplete } = useAuth();
   const navigate = useNavigate();
   const [currentTestimonial, setCurrentTestimonial] = useState(0);
 
@@ -39,10 +39,10 @@ const Home: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    if (isAuthenticated && user && !user.role) {
-      navigate('/complete-profile');
+    if (isAuthenticated) {
+      navigate('/dashboard');
     }
-  }, [isAuthenticated, user, navigate]);
+  }, [isAuthenticated, navigate]);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-indigo-50 to-purple-50">

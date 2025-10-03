@@ -32,10 +32,10 @@ passport.use(new GoogleStrategy(
         );
         return done(null, existingUsers[0]);
       } else {
-        // Insert new user
+        // Insert new user with default values
         const [result] = await db.execute(
-          'INSERT INTO users (google_id, name, email, picture) VALUES (?, ?, ?, ?)',
-          [googleId, name, email, picture]
+          'INSERT INTO users (google_id, name, email, picture, team, role, phone) VALUES (?, ?, ?, ?, ?, ?, ?)',
+          [googleId, name, email, picture, 'WEB DEVELOPMENT', 'Intern', '0000000000']
         );
 
         const [newUser] = await db.execute(

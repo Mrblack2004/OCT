@@ -1,17 +1,16 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import {
-  User, Mail, Phone, Shield, Calendar, Loader, Image, Video, Download, FileText,
-  Plus, Clock, CheckCircle, AlertCircle, Users, Target, Award, BookOpen,
-  Upload, Link as LinkIcon, Send, BarChart3, TrendingUp, Activity,
-  Share2, ChevronDown, ChevronUp, Home, ClipboardList, VideoIcon, Settings,
-  FolderOpen, Bell, Menu, X, Eye, CheckSquare, XCircle, Timer
+  User, Calendar, Loader, Image, Video, Download, FileText,
+  Plus, Clock, CheckCircle, AlertCircle, Users, Target, Award,
+  Upload, Link as LinkIcon, Send, BarChart3, TrendingUp,
+  Share2, ChevronDown, ChevronUp, Home, ClipboardList, VideoIcon,
+  FolderOpen, Bell, Menu, X, Eye, XCircle
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { format, formatDistanceToNow, isAfter } from 'date-fns';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
-import CertificateGenerator from '../components/CertificateGenerator';
 import Certificate from './certificate';
 import Chat from '../components/Chat';
 
@@ -112,7 +111,8 @@ const Dashboard = () => {
   const [progress, setProgress] = useState<Progress>({ internship_set: false, progress_percentage: 0, task_completion_percentage: 0 });
   const [sharedFiles, setSharedFiles] = useState<SharedFile[]>([]);
   const [internDetails, setInternDetails] = useState<InternDetails[]>([]);
-  const [internData, setInternData] = useState<any>(null);
+  // Removed unused internData state
+  const [certificateLoading, setCertificateLoading] = useState(false);
 
   // Notifications state
   const [notifications, setNotifications] = useState<any[]>([]);
@@ -180,8 +180,14 @@ const Dashboard = () => {
   }, [progress.start_date]);
 
   const downloadPDF = async () => {
+    setCertificateLoading(true);
     const certificateElement = document.getElementById('certificate');
-    if (!certificateElement) return;
+    if (!certificateElement) {
+      setCertificateLoading(false);
+      setSubmitStatus('Certificate element not found. Please try again.');
+      setTimeout(() => setSubmitStatus(''), 3000);
+      return;
+    }
 
     try {
       const canvas = await html2canvas(certificateElement, {
@@ -198,8 +204,14 @@ const Dashboard = () => {
 
       pdf.addImage(imgData, 'PNG', 0, 0, imgWidth, imgHeight);
       pdf.save('internship-certificate.pdf');
+      setSubmitStatus('Certificate downloaded successfully!');
+      setTimeout(() => setSubmitStatus(''), 3000);
     } catch (error) {
       console.error('Error generating PDF:', error);
+      setSubmitStatus('Failed to generate certificate. Please try again.');
+      setTimeout(() => setSubmitStatus(''), 3000);
+    } finally {
+      setCertificateLoading(false);
     }
   };
 
@@ -1833,9 +1845,9 @@ const Dashboard = () => {
             <div className="bg-white rounded-2xl shadow-lg p-6 border border-gray-100">
               <h3 className="text-xl font-bold text-gray-900 mb-6 flex items-center">
                 <Send className="w-6 h-6 mr-2 text-purple-600" />
-                Chat
+
               </h3>
-              <Chat userRole={user?.role as 'Intern' | 'Admin'} />
+              <Chat />
             </div>
           </div>
         );

@@ -8,14 +8,11 @@ router.get('/google',
 );
 
 router.get('/google/callback',
-  passport.authenticate('google', { failureRedirect: `${process.env.CLIENT_URL}/login` }),
+  passport.authenticate('google', { failureRedirect: `${process.env.CLIENT_URL || 'http://localhost:5173'}/login` }),
   (req, res) => {
-    // Check if user needs to complete profile
-    if (!req.user.phone || !req.user.role) {
-      res.redirect(`${process.env.CLIENT_URL}/complete-profile`);
-    } else {
-      res.redirect(`${process.env.CLIENT_URL}/dashboard`);
-    }
+    // Always redirect to dashboard after login
+    const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+    res.redirect(`${clientUrl}/dashboard`);
   }
 );
 

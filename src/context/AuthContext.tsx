@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from "react";
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
 
 interface User {
   id: number;
@@ -6,25 +6,28 @@ interface User {
   name: string;
   email: string;
   phone?: string;
-  role?: "Intern" | "Admin";
+  role: 'Intern' | 'Admin';
+  team?: string;
+  picture?: string;
 }
 
 interface AuthContextType {
   user: User | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
   profileComplete: boolean;
-  error: string | null;
-  checkAuth: () => Promise<void>;
+  login: (user: User) => void;
   logout: () => Promise<void>;
-  setRole: (role: "Intern" | "Admin") => Promise<void>; // ✅ added
+  setTeam: (team: string) => Promise<void>;
+  loading: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const useAuth = () => {
   const context = useContext(AuthContext);
-  if (!context) throw new Error("useAuth must be used within an AuthProvider");
+  if (context === undefined) {
+    throw new Error('useAuth must be used within an AuthProvider');
+  }
   return context;
 };
 
@@ -34,97 +37,86 @@ interface AuthProviderProps {
 
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState(true);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const [profileComplete, setProfileComplete] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
-  // ✅ Helper to get API base URL
-  const getApiBaseUrl = () => {
-    return import.meta.env.VITE_API_URL || "http://localhost:5000";
-  };
+  useEffect(() => {
+    // Check if user is authenticated on app load
+    checkAuthStatus();
+  }, []);
 
-  // ✅ Check authentication status
-  const checkAuth = async () => {
-    setIsLoading(true);
-    setError(null);
+  const checkAuthStatus = async () => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/auth/status`, {
-        credentials: "include",
-      });
-      const data = await response.json();
-
-      if (data.authenticated) {
-        setUser(data.user);
-        setIsAuthenticated(true);
-        setProfileComplete(data.profileComplete);
-      } else {
-        setUser(null);
-        setIsAuthenticated(false);
-        setProfileComplete(false);
+      const response = await fetch('/auth/status', { credentials: 'include' });
+      if (response.ok) {
+        const data = await response.json();
+        if (data.authenticated) {
+          setUser(data.user);
+          setIsAuthenticated(true);
+          setProfileComplete(!!(data.user.phone && data.user.role));
+        } else {
+          setUser(null);
+          setIsAuthenticated(false);
+          setProfileComplete(false);
+        }
       }
-    } catch (err) {
-      console.error("Auth check failed:", err);
-      setError("Cannot connect to the server. Make sure backend is running.");
+    } catch (error) {
+      console.error('Auth check failed:', error);
       setUser(null);
       setIsAuthenticated(false);
       setProfileComplete(false);
     } finally {
-      setIsLoading(false);
+      setLoading(false);
     }
   };
 
-  // ✅ Logout
+  const login = (userData: User) => {
+    setUser(userData);
+    setIsAuthenticated(true);
+    setProfileComplete(!!(userData.phone && userData.role));
+  };
+
   const logout = async () => {
     try {
-      await fetch(`${getApiBaseUrl()}/auth/logout`, {
-        method: "POST",
-        credentials: "include",
-      });
+      await fetch('/auth/logout', { method: 'POST', credentials: 'include' });
       setUser(null);
       setIsAuthenticated(false);
       setProfileComplete(false);
-    } catch (err) {
-      console.error("Logout failed:", err);
-      setError("Logout failed. Try again.");
+    } catch (error) {
+      console.error('Logout failed:', error);
     }
   };
 
-  // ✅ Set role (Intern/Admin) and save to backend
-  const setRole = async (role: "Intern" | "Admin") => {
-    if (!user) return;
+  const setTeam = async (team: string) => {
     try {
-      const response = await fetch(`${getApiBaseUrl()}/auth/complete-profile`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        credentials: "include",
-        body: JSON.stringify({ role }),
+      const response = await fetch('/api/user/set-team', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ team }),
       });
-
-      if (!response.ok) throw new Error("Failed to update role");
-
-      // Update local state
-      setUser({ ...user, role });
-      setProfileComplete(true);
-    } catch (err) {
-      console.error("Role update failed:", err);
-      setError("Could not update role");
+      if (response.ok) {
+        const data = await response.json();
+        setUser(data.user);
+        setProfileComplete(!!(data.user.phone && data.user.role));
+      } else {
+        throw new Error('Failed to set team');
+      }
+    } catch (error) {
+      console.error('Set team failed:', error);
+      throw error;
     }
   };
-
-  useEffect(() => {
-    checkAuth();
-  }, []);
 
   const value: AuthContextType = {
     user,
     isAuthenticated,
-    isLoading,
     profileComplete,
-    error,
-    checkAuth,
+    login,
     logout,
-    setRole, // ✅ now available to RoleSelect
+    setTeam,
+    loading,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

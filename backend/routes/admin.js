@@ -175,9 +175,11 @@ router.get('/interns', ensureAuthenticated, async (req, res) => {
       return res.status(403).json({ error: 'Only admins can view interns' });
     }
 
+    const adminTeam = req.user.team;
+
     const [rows] = await db.execute(
-      'SELECT id, name, email FROM users WHERE role = ?',
-      ['Intern']
+      'SELECT id, name, email FROM users WHERE role = ? AND team = ?',
+      ['Intern', adminTeam]
     );
 
     res.json(rows);

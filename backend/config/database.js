@@ -23,6 +23,7 @@ const createUsersTable = () => {
       email VARCHAR(100) UNIQUE,
       phone VARCHAR(20),
       role ENUM('Intern', 'Admin') DEFAULT 'Intern',
+      team ENUM('ROS', 'CAD', 'PCB', 'WEB DEVELOPMENT', 'GRAPHIC DESIGNING') DEFAULT 'ROS',
       picture VARCHAR(255),
       internship_start DATE NULL,
       internship_end DATE NULL,
@@ -36,6 +37,17 @@ const createUsersTable = () => {
       console.error('❌ Error creating users table:', err);
     } else {
       console.log('✅ Users table ready');
+      // Add team column if not exists (for existing tables)
+      const alterTableQuery = `
+        ALTER TABLE users ADD COLUMN IF NOT EXISTS team ENUM('ROS', 'CAD', 'PCB', 'WEB DEVELOPMENT', 'GRAPHIC DESIGNING') DEFAULT 'ROS'
+      `;
+      pool.execute(alterTableQuery, (alterErr, alterResults) => {
+        if (alterErr) {
+          console.log('Team column already exists or error adding:', alterErr.message);
+        } else {
+          console.log('✅ Team column added to users table');
+        }
+      });
     }
   });
 };

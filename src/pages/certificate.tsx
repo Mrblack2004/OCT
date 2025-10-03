@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 
 interface InternData {
   name: string;
@@ -19,6 +19,11 @@ interface CertificateProps {
 }
 
 const Certificate: React.FC<CertificateProps> = ({ intern, commonDates }) => {
+  const [logoError, setLogoError] = useState(false);
+  const [logo1Error, setLogo1Error] = useState(false);
+  const [signError, setSignError] = useState(false);
+  const [sealError, setSealError] = useState(false);
+
   const normalizeString = (s: string | number | undefined): string => {
     return (s || '').toString().trim();
   };
@@ -42,6 +47,7 @@ const Certificate: React.FC<CertificateProps> = ({ intern, commonDates }) => {
   const formatDateForDisplay = (dateStr: string): string => {
     if (!dateStr) return '';
     const date = new Date(dateStr + 'T00:00:00');
+    if (isNaN(date.getTime())) return '';
     const day = String(date.getDate()).padStart(2, '0');
     const month = String(date.getMonth() + 1).padStart(2, '0');
     const year = date.getFullYear();
@@ -88,7 +94,7 @@ We extend our sincere appreciation for ${pr.possAdj} hard work and commitment. $
   const formattedEndDate = formatDateForDisplay(commonDates.endDate);
   const genderParsed = parseGender(intern.gender);
 
-  const { domainName, content } = getDomainContent(
+  const { content } = getDomainContent(
     intern.name,
     intern.domain,
     formattedStartDate,
@@ -107,15 +113,15 @@ We extend our sincere appreciation for ${pr.possAdj} hard work and commitment. $
       }}
     >
       {/* Logo watermark in background */}
-      <img
-        src="/logo.png"
-        alt="Logo Watermark"
-        className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-5 w-[400px] h-[400px] pointer-events-none select-none"
-        style={{ zIndex: 1 }}
-        onError={(e) => {
-          e.currentTarget.style.display = 'none';
-        }}
-      />
+      {!logoError ? (
+        <img
+          src="/logo.png"
+          alt="Logo Watermark"
+          className="absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2 opacity-5 w-[400px] h-[400px] pointer-events-none select-none"
+          style={{ zIndex: 1 }}
+          onError={() => setLogoError(true)}
+        />
+      ) : null}
 
       {/* Header */}
       <div
@@ -159,30 +165,35 @@ We extend our sincere appreciation for ${pr.possAdj} hard work and commitment. $
 
         {/* Logo section */}
         <div style={{ position: 'relative', zIndex: 30 }}>
-          <img
-            src="/logo1.png"
-            alt="KarthiKesh Robotics Logo"
-            style={{
-              width: '140px',
-              height: 'auto',
-              filter: 'brightness(0) invert(1)'
-            }}
-            onError={(e) => {
-              const fallback = document.createElement('div');
-              fallback.style.width = '140px';
-              fallback.style.height = '80px';
-              fallback.style.backgroundColor = 'white';
-              fallback.style.display = 'flex';
-              fallback.style.alignItems = 'center';
-              fallback.style.justifyContent = 'center';
-              fallback.style.fontWeight = 'bold';
-              fallback.style.fontSize = '24px';
-              fallback.style.borderRadius = '4px';
-              fallback.style.color = '#27798f';
-              fallback.textContent = 'KKR';
-              e.currentTarget.parentNode?.replaceChild(fallback, e.currentTarget);
-            }}
-          />
+          {!logo1Error ? (
+            <img
+              src="/logo1.png"
+              alt="KarthiKesh Robotics Logo"
+              style={{
+                width: '140px',
+                height: 'auto',
+                filter: 'brightness(0) invert(1)'
+              }}
+              onError={() => setLogo1Error(true)}
+            />
+          ) : (
+            <div
+              style={{
+                width: '140px',
+                height: '80px',
+                backgroundColor: 'white',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontWeight: 'bold',
+                fontSize: '24px',
+                borderRadius: '4px',
+                color: '#27798f'
+              }}
+            >
+              KKR
+            </div>
+          )}
         </div>
       </div>
 
@@ -290,25 +301,30 @@ We extend our sincere appreciation for ${pr.possAdj} hard work and commitment. $
                 alignItems: 'flex-end',
                 justifyContent: 'flex-start'
               }}>
-                <img
-                  src="/sign.png"
-                  alt="Signature"
-                  style={{
-                    maxWidth: '300px',
-                    maxHeight: '100px',
-                    marginBottom: '2px'
-                  }}
-                  onError={(e) => {
-                    const fallback = document.createElement('div');
-                    fallback.style.fontStyle = 'italic';
-                    fallback.style.fontSize = '22px';
-                    fallback.style.color = 'black';
-                    fallback.style.marginBottom = '2px';
-                    fallback.style.fontFamily = 'cursive';
-                    fallback.textContent = 'Karthikesh I G';
-                    e.currentTarget.parentNode?.replaceChild(fallback, e.currentTarget);
-                  }}
-                />
+                {!signError ? (
+                  <img
+                    src="/sign.png"
+                    alt="Signature"
+                    style={{
+                      maxWidth: '300px',
+                      maxHeight: '100px',
+                      marginBottom: '2px'
+                    }}
+                    onError={() => setSignError(true)}
+                  />
+                ) : (
+                  <div
+                    style={{
+                      fontStyle: 'italic',
+                      fontSize: '22px',
+                      color: 'black',
+                      marginBottom: '2px',
+                      fontFamily: 'cursive'
+                    }}
+                  >
+                    Karthikesh I G
+                  </div>
+                )}
               </div>
               <div style={{ color: 'black', fontWeight: 'bold', fontSize: '12px', marginBottom: '2px' }}>
                 KARTHIKESH I G
@@ -316,31 +332,36 @@ We extend our sincere appreciation for ${pr.possAdj} hard work and commitment. $
               <div style={{ color: '#666', fontSize: '11px' }}>CEO & FOUNDER</div>
             </div>
 
-            <img
-              src="/seal.png"
-              alt="Company Seal"
-              style={{
-                width: '120px',
-                height: '120px',
-                marginRight: '32px'
-              }}
-              onError={(e) => {
-                const fallback = document.createElement('div');
-                fallback.style.width = '120px';
-                fallback.style.height = '120px';
-                fallback.style.marginRight = '32px';
-                fallback.style.borderRadius = '50%';
-                fallback.style.display = 'flex';
-                fallback.style.alignItems = 'center';
-                fallback.style.justifyContent = 'center';
-                fallback.style.color = 'white';
-                fallback.style.fontWeight = 'bold';
-                fallback.style.fontSize = '28px';
-                fallback.style.backgroundColor = '#27798f';
-                fallback.textContent = 'SEAL';
-                e.currentTarget.parentNode?.replaceChild(fallback, e.currentTarget);
-              }}
-            />
+            {!sealError ? (
+              <img
+                src="/seal.png"
+                alt="Company Seal"
+                style={{
+                  width: '120px',
+                  height: '120px',
+                  marginRight: '32px'
+                }}
+                onError={() => setSealError(true)}
+              />
+            ) : (
+              <div
+                style={{
+                  width: '120px',
+                  height: '120px',
+                  marginRight: '32px',
+                  borderRadius: '50%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: 'white',
+                  fontWeight: 'bold',
+                  fontSize: '28px',
+                  backgroundColor: '#27798f'
+                }}
+              >
+                SEAL
+              </div>
+            )}
           </div>
         </div>
       </div>

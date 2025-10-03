@@ -1,4 +1,4 @@
-import express from 'express';
+ import express from 'express';
 import db from '../config/database.js';
 import { ensureAuthenticated } from '../middleware/auth.js';
 
@@ -7,31 +7,19 @@ const router = express.Router();
 // Get chat messages for the user
 router.get('/messages', ensureAuthenticated, async (req, res) => {
   try {
-    let query, params;
-
-    if (req.user.role === 'Admin') {
-      // Admin can see messages from all interns and other admins
-      query = `
-        SELECT cm.*, u.name as sender_name, u.role as sender_role
-        FROM chat_messages cm
-        LEFT JOIN users u ON cm.sender_id = u.id
-        WHERE (cm.target_role = 'Admin' OR cm.sender_id = ? OR cm.receiver_id = ?)
-        ORDER BY cm.sent_at ASC
-      `;
-      params = [req.user.id, req.user.id];
-    } else {
-      // Intern can see messages from all admins and other interns
-      query = `
-        SELECT cm.*, u.name as sender_name, u.role as sender_role
-        FROM chat_messages cm
-        LEFT JOIN users u ON cm.sender_id = u.id
-        WHERE (cm.target_role = 'Intern' OR cm.sender_id = ? OR cm.receiver_id = ?)
-        ORDER BY cm.sent_at ASC
-      `;
-      params = [req.user.id, req.user.id];
-    }
+    console.log('Fetch messages request:', { user: req.user.id, team: req.user.team });
+    // Get all chat messages for the user's team (group chat)
+    const query = `
+      SELECT cm.*, u.name as sender_name, u.role as sender_role
+      FROM chat_messages cm
+      LEFT JOIN users u ON cm.sender_id = u.id
+      WHERE u.team = ? AND cm.receiver_id IS NULL
+      ORDER BY cm.sent_at ASC
+    `;
+    const params = [req.user.team];
 
     const [messages] = await db.execute(query, params);
+    console.log('Fetched messages:', messages.length);
     res.json(messages);
   } catch (err) {
     console.error('Get chat messages error:', err);
@@ -42,20 +30,19 @@ router.get('/messages', ensureAuthenticated, async (req, res) => {
 // Send a chat message
 router.post('/send', ensureAuthenticated, async (req, res) => {
   try {
-    const { message, target_role } = req.body;
+    console.log('Send message request:', { user: req.user.id, team: req.user.team, message: req.body.message });
+    const { message } = req.body;
 
     if (!message || !message.trim()) {
       return res.status(400).json({ error: 'Message cannot be empty' });
     }
 
-    // For now, we'll send to all users of the target role
-    // In the future, this could be enhanced to send to specific users
-    const targetRole = req.user.role === 'Admin' ? 'Intern' : 'Admin';
-
-    await db.execute(
-      'INSERT INTO chat_messages (sender_id, target_role, message) VALUES (?, ?, ?)',
-      [req.user.id, targetRole, message.trim()]
+    // Insert message as group message with receiver_id null
+    const [result] = await db.execute(
+      'INSERT INTO chat_messages (sender_id, receiver_id, message) VALUES (?, NULL, ?)',
+      [req.user.id, message.trim()]
     );
+    console.log('Insert result:', result);
 
     res.json({ message: 'Message sent successfully' });
   } catch (err) {

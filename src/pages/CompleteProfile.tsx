@@ -4,13 +4,14 @@ import { User, Phone, Shield } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 const CompleteProfile: React.FC = () => {
-  const { user, checkAuth } = useAuth();
+  const { user, login } = useAuth();
   const navigate = useNavigate();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     name: user?.name || '',
     phone: '',
-    role: 'Intern' as 'Intern' | 'Admin'
+    role: 'Intern' as 'Intern' | 'Admin',
+    team: 'ROS' as 'ROS' | 'CAD' | 'PCB' | 'WEB DEVELOPMENT' | 'GRAPHIC DESIGNING'
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -24,11 +25,12 @@ const CompleteProfile: React.FC = () => {
           'Content-Type': 'application/json',
         },
         credentials: 'include',
-        body: JSON.stringify(formData),
+      body: JSON.stringify(formData),
       });
 
       if (response.ok) {
-        await checkAuth(); // Refresh auth state
+        const data = await response.json();
+        login(data.user); // Update auth state with new user data
         navigate('/dashboard');
       } else {
         const error = await response.json();
@@ -125,6 +127,27 @@ const CompleteProfile: React.FC = () => {
                 >
                   <option value="Intern">Intern</option>
                   <option value="Admin">Admin</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label htmlFor="team" className="block text-sm font-medium text-gray-700">
+                Team
+              </label>
+              <div className="mt-1 relative">
+                <select
+                  id="team"
+                  name="team"
+                  value={formData.team}
+                  onChange={handleChange}
+                  className="appearance-none relative block w-full px-10 py-3 border border-gray-300 text-gray-900 rounded-md focus:outline-none focus:ring-blue-500 focus:border-blue-500 focus:z-10"
+                >
+                  <option value="ROS">ROS</option>
+                  <option value="CAD">CAD</option>
+                  <option value="PCB">PCB</option>
+                  <option value="WEB DEVELOPMENT">WEB DEVELOPMENT</option>
+                  <option value="GRAPHIC DESIGNING">GRAPHIC DESIGNING</option>
                 </select>
               </div>
             </div>

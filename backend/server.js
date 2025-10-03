@@ -11,6 +11,7 @@ import adminRoutes from './routes/admin.js';
 import internRoutes from './routes/intern.js';
 import filesRoutes from './routes/files.js';
 import chatRoutes from './routes/chat.js';
+import emergencyRoutes from './routes/emergency.js';
 
 dotenv.config();
 
@@ -51,6 +52,8 @@ app.use('/api/user', userRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/intern', internRoutes);
 app.use('/api/files', filesRoutes);
+app.use('/api/chat', chatRoutes);
+app.use('/api/emergency', emergencyRoutes);
 
 // Health check
 app.get('/health', (req, res) => {

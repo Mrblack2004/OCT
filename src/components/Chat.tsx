@@ -1,23 +1,21 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useAuth } from '../context/AuthContext';
 
 interface ChatMessage {
   id: number;
   sender_id: number;
   receiver_id: number | null;
-  target_role: 'Intern' | 'Admin' | null;
   message: string;
   sent_at: string;
   sender_name: string;
   sender_role: 'Intern' | 'Admin';
 }
 
-interface ChatProps {
-  userRole: 'Intern' | 'Admin';
-}
-
-const Chat: React.FC<ChatProps> = ({ userRole }) => {
+const Chat: React.FC = () => {
+  const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [newMessage, setNewMessage] = useState('');
+  const [error, setError] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const fetchMessages = async () => {
@@ -50,7 +48,7 @@ const Chat: React.FC<ChatProps> = ({ userRole }) => {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ message: newMessage, target_role: userRole === 'Admin' ? 'Intern' : 'Admin' }),
+        body: JSON.stringify({ message: newMessage }),
       });
       if (res.ok) {
         setNewMessage('');
@@ -72,13 +70,25 @@ const Chat: React.FC<ChatProps> = ({ userRole }) => {
 
   return (
     <div className="flex flex-col h-full max-h-[600px] bg-white rounded-xl shadow-lg p-4 border border-gray-200">
+      {/* Chat Header */}
+      <div className="mb-4 p-2 bg-gray-50 rounded-lg">
+        <p className="text-sm text-gray-600">
+          Team Group Chat
+        </p>
+      </div>
+
+      {/* Messages */}
       <div className="flex-1 overflow-y-auto mb-4 space-y-3">
-        {messages.length === 0 && <p className="text-center text-gray-500">No messages yet.</p>}
+        {messages.length === 0 && (
+          <p className="text-center text-gray-500">
+            No messages yet. Start the conversation!
+          </p>
+        )}
         {messages.map((msg) => (
           <div
             key={msg.id}
             className={`max-w-xs p-2 rounded-lg ${
-              msg.sender_role === userRole ? 'bg-purple-100 self-end' : 'bg-gray-200 self-start'
+              msg.sender_id === user?.id ? 'bg-purple-100 ml-auto' : 'bg-gray-200'
             }`}
           >
             <div className="text-xs font-semibold text-gray-700">{msg.sender_name} ({msg.sender_role})</div>
@@ -88,6 +98,8 @@ const Chat: React.FC<ChatProps> = ({ userRole }) => {
         ))}
         <div ref={messagesEndRef} />
       </div>
+
+      {/* Message Input */}
       <div className="flex space-x-2">
         <textarea
           className="flex-1 border border-gray-300 rounded-lg p-2 resize-none focus:outline-none focus:ring-2 focus:ring-purple-500"
@@ -99,7 +111,8 @@ const Chat: React.FC<ChatProps> = ({ userRole }) => {
         />
         <button
           onClick={handleSendMessage}
-          className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors"
+          disabled={!newMessage.trim()}
+          className="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           Send
         </button>

@@ -5,13 +5,15 @@ import { useAuth } from '../context/AuthContext';
 interface PrivateRouteProps {
   children: ReactNode;
   requireCompleteProfile?: boolean;
+  requireTeamSelected?: boolean;
 }
 
-const PrivateRoute: React.FC<PrivateRouteProps> = ({ 
-  children, 
-  requireCompleteProfile = false 
+const PrivateRoute: React.FC<PrivateRouteProps> = ({
+  children,
+  requireCompleteProfile = false,
+  requireTeamSelected = true
 }) => {
-  const { isAuthenticated, isLoading, profileComplete } = useAuth();
+  const { isAuthenticated, isLoading, profileComplete, teamSelected } = useAuth();
 
   if (isLoading) {
     return (
@@ -23,6 +25,10 @@ const PrivateRoute: React.FC<PrivateRouteProps> = ({
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
+  }
+
+  if (requireTeamSelected && !teamSelected) {
+    return <Navigate to="/team-select" replace />;
   }
 
   if (requireCompleteProfile && !profileComplete) {
